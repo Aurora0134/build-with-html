@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-updated="2026-08-19T14:32:00+08:00">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>任务视窗 · 给 syncup CLI 增加配置导出</title>
+<script>
+// 主题引导：在读到样式前应用记忆的主题，避免闪烁（file:// 下 localStorage 可能抛错，静默降级）
+(function () {
+  try {
+    var t = localStorage.getItem('tw-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --bg: #f7f7f5;
+    --glass: rgba(247, 247, 245, 0.82);
+    --surface: #ffffff;
+    --surface-sunken: #efefec;
+    --text: #1c1c1a;
+    --text-2: #55554f;
+    --text-3: #8b8b84;
+    --border: #e7e7e2;
+    --border-strong: #d5d5cf;
+    --accent: #4252b5;
+    --accent-soft: #eceffb;
+    --accent-line: #c6cdf2;
+    --ok: #237147;
+    --ok-soft: #e6f2ea;
+    --warn: #96650a;
+    --warn-soft: #fdf3df;
+    --danger: #b3362c;
+    --danger-soft: #fbeae8;
+    --shadow: 0 1px 2px rgba(28, 28, 26, 0.04), 0 8px 24px rgba(28, 28, 26, 0.06);
+  }
+  :root[data-theme="dark"] {
+    --bg: #131312;
+    --glass: rgba(19, 19, 18, 0.82);
+    --surface: #1c1c1b;
+    --surface-sunken: #242423;
+    --text: #e9e9e6;
+    --text-2: #a8a8a1;
+    --text-3: #74746d;
+    --border: #2a2a28;
+    --border-strong: #3a3a37;
+    --accent: #9aa7f0;
+    --accent-soft: #232849;
+    --accent-line: #3a4270;
+    --ok: #6cc08f;
+    --ok-soft: #1b2b22;
+    --warn: #d9a949;
+    --warn-soft: #2f2517;
+    --danger: #e0796e;
+    --danger-soft: #331e1c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]):not([data-theme="dark"]) {
+      --bg: #131312;
+      --glass: rgba(19, 19, 18, 0.82);
+      --surface: #1c1c1b;
+      --surface-sunken: #242423;
+      --text: #e9e9e6;
+      --text-2: #a8a8a1;
+      --text-3: #74746d;
+      --border: #2a2a28;
+      --border-strong: #3a3a37;
+      --accent: #9aa7f0;
+      --accent-soft: #232849;
+      --accent-line: #3a4270;
+      --ok: #6cc08f;
+      --ok-soft: #1b2b22;
+      --warn: #d9a949;
+      --warn-soft: #2f2517;
+      --danger: #e0796e;
+      --danger-soft: #331e1c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 96px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/1.7 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent-soft); color: var(--accent); }
+  a { color: var(--accent); text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--surface-sunken);
+    padding: 1px 6px;
+    border-radius: 5px;
+    word-break: break-all;
+  }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+
+  /* ---------- 页头 ---------- */
+  .site-head {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid var(--border);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .site-head { background: var(--bg); }
+  }
+  @media (prefers-transparency: reduce) {
+    .site-head { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
+  .head-inner {
+    max-width: 1240px; margin: 0 auto;
+    padding: 13px 24px 11px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-size: 10.5px; letter-spacing: 0.14em; color: var(--text-3);
+    font-weight: 600; margin: 0 0 2px;
+  }
+  .site-head h1 {
+    margin: 0;
+    font-size: 18px; line-height: 1.35; font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .head-tools { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .updated { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+  .theme-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-2);
+    font-size: 13px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .theme-btn:hover { color: var(--accent); border-color: var(--accent-line); }
+  }
+  .progress { height: 3px; }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width 400ms var(--ease-out); }
+
+  /* ---------- 双栏布局 ---------- */
+  .layout {
+    max-width: 1240px; margin: 0 auto;
+    padding: 30px 24px 24px;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 34px;
+    align-items: start;
+  }
+  .side {
+    position: sticky; top: 96px;
+    max-height: calc(100vh - 116px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 2px;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; gap: 26px; }
+    .side { position: static; max-height: none; overflow: visible; }
+  }
+
+  /* ---------- 侧栏通用 ---------- */
+  .side-block + .side-block {
+    margin-top: 24px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .side-block h2 {
+    font-size: 11px; letter-spacing: 0.12em; color: var(--text-3);
+    font-weight: 600; margin: 0 0 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ---------- 北极星 ---------- */
+  .goal {
+    margin: 0; font-size: 13.5px; line-height: 1.75;
+    color: var(--text); font-weight: 500;
+    border-left: 3px solid var(--accent);
+    padding-left: 11px;
+  }
+  .goal.shift { border-left-color: var(--warn); margin-top: 14px; }
+  .origin { font-size: 11.5px; color: var(--text-3); margin: 6px 0 0 11px; }
+  .north-details { margin-top: 14px; }
+  .north-details > summary {
+    font-size: 12px; color: var(--text-2); font-weight: 600;
+    cursor: pointer; padding: 5px 0;
+    display: flex; align-items: baseline; gap: 7px;
+  }
+  .north-details > summary .chev { color: var(--text-3); font-size: 10px; transition: transform 160ms var(--ease-out); }
+  .north-details[open] > summary .chev { transform: rotate(90deg); }
+  .north-details .cnt { color: var(--text-3); font-family: var(--font-mono); font-size: 11px; font-weight: 400; }
+  .north-details .inner { padding: 6px 0 2px; }
+  .north-details .inner h4 {
+    font-size: 10.5px; letter-spacing: 0.1em; color: var(--text-3);
+    font-weight: 600; margin: 10px 0 6px;
+  }
+  .north-details .inner h4:first-child { margin-top: 0; }
+  .north-details .inner p { margin: 0 0 6px; font-size: 12.5px; color: var(--text-2); line-height: 1.65; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 1px 10px;
+    font-size: 11.5px; color: var(--text-2);
+    background: var(--surface);
+  }
+  .criteria { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .criteria li {
+    position: relative; padding-left: 24px;
+    color: var(--text-2); font-size: 12.5px; line-height: 1.55;
+  }
+  .criteria li::before {
+    content: "";
+    position: absolute; left: 0; top: 2px;
+    width: 14px; height: 14px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+  }
+  .criteria li.done { color: var(--text-3); }
+  .criteria li.done::before {
+    content: "✓";
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ok-soft); color: var(--ok);
+    border-color: transparent;
+    font-size: 10px; font-weight: 700; line-height: 1;
+  }
+  .criteria-done { margin-top: 9px; }
+  .criteria-done > summary {
+    font-size: 12px; color: var(--text-3); font-weight: 600;
+    cursor: pointer; padding: 5px 0; display: flex; align-items: baseline; gap: 7px;
+  }
+  .criteria-done > summary::before {
+    content: "▸"; font-size: 10px; transition: transform 160ms var(--ease-out);
+  }
+  .criteria-done[open] > summary::before { transform: rotate(90deg); }
+  .criteria-done .criteria { margin-top: 4px; }
+
+  /* ---------- 路线树 ---------- */
+  .tree { display: flex; flex-direction: column; }
+  .tree-noscript { margin: 0; font-size: 12px; color: var(--text-3); }
+  .tree-node {
+    display: flex; align-items: center; gap: 9px;
+    padding: 4px 2px;
+    font-size: 13px; color: var(--text-2);
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a.tree-node:hover .tn-name { color: var(--accent); }
+  }
+  .tn-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    flex: none;
+  }
+  .tn-name { min-width: 0; }
+  .tn-time { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+  .tree-node.done { color: var(--text-3); }
+  .tree-node.done .tn-dot { background: var(--ok); border-color: var(--ok); }
+  .tree-node.current { color: var(--text); font-weight: 600; }
+  .tree-node.current .tn-dot { background: var(--accent); border-color: var(--accent); animation: breathe 2.2s ease-in-out infinite; }
+  .tree-node.pending { color: var(--text-3); }
+  .tree-node.pending .tn-dot { border-style: dashed; }
+  .tree-children {
+    margin-left: 12px; padding-left: 11px;
+    border-left: 1px dashed var(--border-strong);
+    display: flex; flex-direction: column;
+  }
+  .tree-children .tree-node { font-size: 12.5px; }
+  .tree-branch-tag {
+    font-size: 10px; color: var(--warn); font-weight: 700;
+    border: 1px solid var(--warn); border-radius: 4px;
+    padding: 0 4px; line-height: 1.5; flex: none;
+  }
+
+  /* ---------- 待确认 / 下一步 ---------- */
+  .count-badge {
+    background: var(--danger-soft); color: var(--danger);
+    border-radius: 999px; font-size: 10.5px;
+    padding: 1px 7px; font-weight: 700;
+  }
+  .q-item { padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .q-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .q-item .q { font-size: 13px; font-weight: 600; margin: 0 0 3px; color: var(--text); line-height: 1.5; }
+  .q-item .why { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+  .empty { margin: 0; color: var(--text-3); font-size: 12.5px; }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: 8px; }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 8px 10px 8px 34px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text-2); font-size: 12.5px; line-height: 1.55;
+  }
+  .steps li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute; left: 10px; top: 8px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+  }
+  .steps li.current {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--text);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .steps li.current::before { color: var(--accent); font-weight: 700; }
+
+  /* ---------- 徽章 / 标签 ---------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600;
+    border-radius: 999px; padding: 3px 11px;
+    white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+  .badge-done    { background: var(--ok-soft);     color: var(--ok); }
+  .badge-active  { background: var(--accent-soft); color: var(--accent); }
+  .badge-active::before, .badge-wait::before { animation: breathe 2.2s ease-in-out infinite; }
+  .badge-blocked { background: var(--danger-soft); color: var(--danger); }
+  .badge-wait    { background: var(--warn-soft);   color: var(--warn); }
+  .e-tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    border-radius: 5px; padding: 0px 7px;
+    white-space: nowrap; flex: none;
+    background: var(--surface-sunken); color: var(--text-3);
+    line-height: 1.7;
+  }
+  .e-tag-start  { background: var(--ok-soft); color: var(--ok); }
+  .e-tag-shift  { background: var(--warn-soft); color: var(--warn); }
+  .e-tag-block  { background: var(--danger-soft); color: var(--danger); }
+
+  /* ---------- 主栏·房间 ---------- */
+  .main-title {
+    font-size: 11px; letter-spacing: 0.12em; color: var(--text-3);
+    font-weight: 600; margin: 0 0 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .room {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .room > summary { display: flex; align-items: center; gap: 10px; padding: 13px 18px; cursor: pointer; }
+  .room > summary::after {
+    content: "▸"; color: var(--text-3); font-size: 11px;
+    margin-left: 10px; flex: none;
+    transition: transform 160ms var(--ease-out);
+  }
+  .room[open] > summary::after { transform: rotate(90deg); }
+  .room-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex: none;
+    background: var(--border-strong);
+  }
+  .room[data-state="done"] .room-dot { background: var(--ok); }
+  .room[data-state="current"] { border-color: var(--accent-line); }
+  .room[data-state="current"] .room-dot { background: var(--accent); animation: breathe 2.2s ease-in-out infinite; }
+  .room-name { font-weight: 600; font-size: 14.5px; color: var(--text); min-width: 0; }
+  .room-meta { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .room-cnt { font-family: var(--font-mono); font-size: 11px; }
+  .room[data-state="current"] .room-meta { color: var(--accent); font-weight: 600; }
+  .room[data-state="current"] .room-cnt { font-weight: 400; }
+  .room .events { margin: 0; padding: 0 18px 12px; list-style: none; }
+
+  /* ---------- 事件（一行摘要 + 展开） ---------- */
+  .event { border-bottom: 1px dashed var(--border); }
+  .event:last-child { border-bottom: none; }
+  .event > summary, .e-line {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 10px 2px;
+  }
+  .event > summary { cursor: pointer; }
+  .event > summary::after {
+    content: "▾"; color: var(--text-3); font-size: 10px; flex: none;
+    transition: transform 160ms var(--ease-out);
+  }
+  .event[open] > summary::after { transform: rotate(180deg); }
+  .e-time { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-3); flex: none; }
+  .e-sum { font-size: 13.5px; color: var(--text-2); line-height: 1.6; flex: 1; min-width: 0; }
+  .event[open] .e-sum, .e-line .e-sum { color: var(--text); }
+  .e-detail { padding: 2px 0 14px; }
+  .e-detail p { margin: 0 0 8px; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+  .e-detail p:last-child { margin-bottom: 0; }
+  .event-latest { border-radius: 8px; animation: fresh 3s ease-out; }
+  @keyframes fresh {
+    0%   { background: var(--accent-soft); }
+    100% { background: transparent; }
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+  }
+
+  /* ---------- 台账（信源/决策） ---------- */
+  .ledger { margin-top: 24px; }
+  .ledger > details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .ledger > summary {
+    padding: 13px 18px; cursor: pointer;
+    font-weight: 600; font-size: 13.5px; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ledger > summary .cnt { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
+  .ledger > summary::after {
+    content: "▸"; color: var(--text-3); font-size: 11px;
+    margin-left: auto;
+    transition: transform 160ms var(--ease-out);
+  }
+  .ledger > details[open] > summary::after { transform: rotate(90deg); }
+  .table-wrap { padding: 0 10px 12px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-size: 11px; letter-spacing: 0.08em;
+    font-weight: 600; color: var(--text-3);
+    padding: 8px 10px; border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px; border-bottom: 1px solid var(--border);
+    vertical-align: top; color: var(--text-2); line-height: 1.6;
+  }
+  tr:last-child td { border-bottom: none; }
+  @media (hover: hover) and (pointer: fine) {
+    tbody tr { transition: background 160ms var(--ease-out); }
+    tbody tr:hover td { background: var(--surface-sunken); }
+  }
+  .num { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; color: var(--text-3); }
+  .empty-row { color: var(--text-3); text-align: center; }
+  .src {
+    display: inline-block;
+    font-size: 11.5px; font-weight: 600;
+    border-radius: 5px; padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .src-file { background: var(--accent-soft); color: var(--accent); }
+  .src-web  { background: var(--warn-soft); color: var(--warn); }
+  .src-cmd  { background: var(--surface-sunken); color: var(--text-2); }
+  .src-man  { background: var(--ok-soft); color: var(--ok); }
+
+  footer {
+    margin-top: 44px; padding: 18px 0 40px;
+    border-top: 1px solid var(--border);
+  }
+  footer p {
+    margin: 0; font-family: var(--font-mono);
+    font-size: 11.5px; line-height: 1.9; color: var(--text-3);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+
+<body>
+
+<header class="site-head">
+  <div class="head-inner">
+    <div>
+      <p class="eyebrow">任务视窗 · BUILD WITH HTML</p>
+      <h1>给 syncup CLI 增加配置导出功能</h1>
+    </div>
+    <div class="head-tools">
+      <!-- @section:now-badge -->
+      <span class="badge badge-active">阶段 3/5 · 实现</span>
+      <span class="updated" id="updated">2026-08-19 14:32</span>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="切换亮暗主题">☾</button>
+    </div>
+  </div>
+  <div class="progress"><i style="width: 0%"></i></div>
+</header>
+
+<div class="layout">
+
+  <!-- ================= 侧栏：面向人类的高频信息 ================= -->
+  <aside class="side">
+
+    <section class="side-block">
+      <h2>北极星 · 最初要做什么</h2>
+      <blockquote class="goal">"给 syncup 加一个把当前配置导出成文件的功能，我要能在换机器时直接带走。"</blockquote>
+      <p class="origin">— 任务目标，08-19 10:47</p>
+      <!-- @section:north-shift -->
+      <details class="north-details">
+        <summary><span class="chev">▸</span>完成标准 <span class="cnt" id="criteria-count"></span></summary>
+        <div class="inner">
+          <ul class="criteria">
+            <!-- @section:criteria -->
+            <li class="done">调研：摸清配置的三处存储与字段清单</li>
+            <li class="done">设计：导出走 store 合并视图，不自己读文件</li>
+            <li class="done">实现：JSON 导出 v1，12 个字段逐项核验通过</li>
+            <li class="done">支线：YAML 变体（用户中途追加的需求）</li>
+            <li>校验：导出 → 清空 → 导入，round-trip 等价</li>
+            <li>文档：README 增补导出章节</li>
+          </ul>
+        </div>
+      </details>
+      <details class="north-details">
+        <summary><span class="chev">▸</span>背景与约束</summary>
+        <div class="inner">
+          <h4>背景</h4>
+          <p>syncup 的配置分散在用户级 config.json、项目级 config.json 与环境变量三处，手工迁移容易漏字段。</p>
+          <h4>约束</h4>
+          <div class="chips">
+            <span class="chip">不改现有配置读取路径</span>
+            <span class="chip">跨平台（Node 20+）</span>
+            <span class="chip">导出文件人类可读</span>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="side-block">
+      <h2>路线 · 从哪走到哪</h2>
+      <nav class="tree" id="tree" aria-label="任务路线">
+        <p class="tree-noscript">路线图由脚本从房间生成（当前浏览器禁用了 JS）。</p>
+      </nav>
+      <!-- @section:tree-ghost -->
+      <div class="tree-children" id="tree-ghosts">
+        <div class="tree-node pending"><span class="tn-dot"></span><span class="tn-name">round-trip 集成测试</span></div>
+        <div class="tree-node pending"><span class="tn-dot"></span><span class="tn-name">README 导出章节</span></div>
+      </div>
+    </section>
+
+    <section class="side-block">
+      <h2>待确认 · 需要你介入吗 <span class="count-badge" id="q-count">1</span></h2>
+      <!-- @section:questions -->
+      <div class="q-item">
+        <p class="q">导出是否需要包含凭据字段？</p>
+        <p class="why">明文凭据方便迁移，脱敏占位更安全。影响 v1 范围，已先按脱敏实现，等你定。</p>
+      </div>
+      <p class="empty" hidden>暂无，不需要你介入</p>
+    </section>
+
+    <section class="side-block">
+      <h2>下一步 · 接下来是什么</h2>
+      <ol class="steps">
+        <!-- @section:next -->
+        <li class="current">YAML 变体 + 注释头（生成时间、机器名）</li>
+        <li>round-trip 集成测试（12 字段全覆盖）</li>
+        <li>README 导出章节，终版收尾</li>
+      </ol>
+    </section>
+
+  </aside>
+
+  <!-- ================= 主栏：台账 ================= -->
+  <main>
+
+    <p class="main-title">台账 · 正在发生与发生过什么（新在上，点开看细节） · ⚠ 本页为演示数据（虚构的 syncup CLI 任务），不是真实任务记录</p>
+
+    <!-- @section:rooms -->
+
+    <details class="room" data-state="current" open id="room-impl" data-name="实现导出模块" data-time="08-19 14:05">
+      <summary>
+        <span class="room-dot"></span>
+        <span class="room-name">实现导出模块</span>
+        <span class="room-meta">正在做：YAML 变体与注释头</span>
+      </summary>
+      <ul class="events">
+        <!-- @section:current-events -->
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 14:32</span>
+              <span class="e-tag">实现</span>
+              <span class="e-sum">导出模块 v1 完成，JSON 格式通过校验</span>
+            </summary>
+            <div class="e-detail">
+              <p>build 零警告零报错；手工校验用 <code>syncup config export -o test.json</code> 对照 12 个字段逐项核验，仅 <code>timeout</code> 的默认值序列化与 schema 注释不一致（注释写 30，实际默认 60），已在 schema 注释中修正。</p>
+            </div>
+          </details>
+        </li>
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 14:05</span>
+              <span class="e-tag">决策</span>
+              <span class="e-sum">导出格式定为 YAML 为主、JSON 兼容</span>
+            </summary>
+            <div class="e-detail">
+              <p>用户要"人类可读"，YAML 支持注释头（生成时间、机器名）；JSON 保留给机器消费与 round-trip 测试断言。</p>
+            </div>
+          </details>
+        </li>
+      </ul>
+    </details>
+
+    <details class="room" data-state="done" id="room-cli" data-parent="room-design" data-name="CLI 兼容性支线" data-time="08-19 13:40">
+      <summary>
+        <span class="room-dot"></span>
+        <span class="room-name">CLI 兼容性支线</span>
+        <span class="room-meta">完成</span>
+      </summary>
+      <ul class="events">
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 13:52</span>
+              <span class="e-tag e-tag-shift">需求变更</span>
+              <span class="e-sum">用户追加要 YAML，原话存在本房间</span>
+            </summary>
+            <div class="e-detail">
+              <p>用户原话（08-19 13:52）：「能不能顺手也支持 YAML，我想直接肉眼核对，不想开 jq」。判别：这条改变的是「已有交付物的表现」还是「任务要交付什么」——它给导出物加了一种格式，属交付物变化，因此 14:05 在实现房间落成决策，同时在完成标准加一条「YAML 变体」。北极星不动：最初那句"换机器时能直接带走"仍然是唯一目标。</p>
+            </div>
+          </details>
+        </li>
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 13:40</span>
+              <span class="e-tag">调研</span>
+              <span class="e-sum">现有 dump 命令只打印不落盘，序列化可复用</span>
+            </summary>
+            <div class="e-detail">
+              <p><code>syncup config dump</code> 的字段遍历与脱敏逻辑可以直接抽出复用，导出模块不必重写序列化。</p>
+            </div>
+          </details>
+        </li>
+      </ul>
+    </details>
+
+    <details class="room" data-state="done" id="room-design" data-name="导出方案设计" data-time="08-19 11:35">
+      <summary>
+        <span class="room-dot"></span>
+        <span class="room-name">导出方案设计</span>
+        <span class="room-meta">完成</span>
+      </summary>
+      <ul class="events">
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 11:35</span>
+              <span class="e-tag">决策</span>
+              <span class="e-sum">导出走 store 合并视图 API，不自己读文件</span>
+            </summary>
+            <div class="e-detail">
+              <p>自己读文件会绕过合并逻辑（环境变量覆盖链），round-trip 会错；走 API 则与运行时读到的配置完全一致。</p>
+            </div>
+          </details>
+        </li>
+      </ul>
+    </details>
+
+    <details class="room" data-state="done" id="room-research" data-name="配置存储调研" data-time="08-19 10:58">
+      <summary>
+        <span class="room-dot"></span>
+        <span class="room-name">配置存储调研</span>
+        <span class="room-meta">完成</span>
+      </summary>
+      <ul class="events">
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 11:20</span>
+              <span class="e-tag">调研</span>
+              <span class="e-sum">配置分散在 3 处：用户级 json、项目级 json、环境变量</span>
+            </summary>
+            <div class="e-detail">
+              <p>三处分别是 <code>~/.syncup/config.json</code>、<code>./config.json</code>、环境变量覆盖。合并优先级见信源区 12-Factor 条目。</p>
+            </div>
+          </details>
+        </li>
+        <li class="event">
+          <details>
+            <summary>
+              <span class="e-time">08-19 10:58</span>
+              <span class="e-tag">调研</span>
+              <span class="e-sum">字段清单落在 schema，12 个字段 3 个带默认值</span>
+            </summary>
+            <div class="e-detail">
+              <p><code>src/config/schema.ts</code> 是字段的唯一定义处，导出清单由它枚举生成，不额外维护第二份字段表。</p>
+            </div>
+          </details>
+        </li>
+      </ul>
+    </details>
+
+    <details class="room" data-state="done" id="room-start" data-name="启动与规划" data-time="08-19 10:47">
+      <summary>
+        <span class="room-dot"></span>
+        <span class="room-name">启动与规划</span>
+        <span class="room-meta">完成</span>
+      </summary>
+      <ul class="events">
+        <li class="event">
+          <div class="e-line">
+            <span class="e-time">08-19 10:47</span>
+            <span class="e-tag e-tag-start">启动</span>
+            <span class="e-sum">任务视窗创建；计划 5 阶段：调研 → 设计 → 实现 → 测试 → 收尾</span>
+          </div>
+        </li>
+      </ul>
+    </details>
+
+    <div class="ledger">
+      <details>
+        <summary>信源索引 · 信息从哪来 <span class="cnt" id="src-count"></span></summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width: 60px;">类型</th><th style="width: 30%;">来源</th><th>关键结论</th><th style="width: 88px;">时间</th></tr>
+            </thead>
+            <tbody id="src-tbody">
+              <!-- @section:sources -->
+              <tr class="src-row">
+                <td><span class="src src-man">人工</span></td>
+                <td>用户消息 08-19 13:52</td>
+                <td>导出要额外支持 YAML，理由是"肉眼核对"——这条决定了 14:05 的格式决策</td>
+                <td class="num">13:52</td>
+              </tr>
+              <tr class="src-row">
+                <td><span class="src src-file">文件</span></td>
+                <td><code>src/config/store.ts</code></td>
+                <td>配置读写与合并封装；导出必须走它而非自己读文件，否则绕过合并逻辑</td>
+                <td class="num">11:20</td>
+              </tr>
+              <tr class="src-row">
+                <td><span class="src src-file">文件</span></td>
+                <td><code>src/config/schema.ts</code></td>
+                <td>字段唯一定义处，12 个字段中 3 个有默认值</td>
+                <td class="num">10:58</td>
+              </tr>
+              <tr class="src-row">
+                <td><span class="src src-web">网页</span></td>
+                <td><a href="https://12factor.net/config">12-Factor · Config</a></td>
+                <td>环境变量优先级最高，round-trip 测试须覆盖整条覆盖链</td>
+                <td class="num">11:32</td>
+              </tr>
+              <tr class="src-row">
+                <td><span class="src src-cmd">命令</span></td>
+                <td><code>syncup config dump</code></td>
+                <td>现有命令只打印不落盘，可复用其序列化逻辑</td>
+                <td class="num">13:40</td>
+              </tr>
+              <tr class="src-row">
+                <td><span class="src src-cmd">命令</span></td>
+                <td><code>syncup config export -o test.json</code></td>
+                <td>12 字段逐项对齐，暴露 <code>timeout</code> 默认值与注释不一致</td>
+                <td class="num">14:32</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <div class="ledger">
+      <details>
+        <summary>决策记录 · 为什么这么做 <span class="cnt" id="dec-count"></span></summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width: 88px;">时间</th><th style="width: 30%;">决策</th><th>理由</th></tr>
+            </thead>
+            <tbody id="dec-tbody">
+              <!-- @section:decisions -->
+              <tr class="dec-row">
+                <td class="num">08-19 14:05</td>
+                <td>导出格式 YAML 为主、JSON 兼容</td>
+                <td>用户要"人类可读"，YAML 支持注释；JSON 保留给机器消费</td>
+              </tr>
+              <tr class="dec-row">
+                <td class="num">08-19 13:58</td>
+                <td>凭据字段默认脱敏，<code>--include-secrets</code> 才导出</td>
+                <td>导出物会被拷来拷去，默认值取安全一侧；已列入待确认等用户拍板</td>
+              </tr>
+              <tr class="dec-row">
+                <td class="num">08-19 11:35</td>
+                <td>导出走 store 合并视图 API</td>
+                <td>自己读文件会绕过合并逻辑，round-trip 会错</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  <p>本页面由 agent 随任务节点维护 · 切换到本页时自动刷新 · 源文件：examples/task-window.html</p>
+</footer>
+
+<script>
+(function () {
+  // ---------- 主题切换（页头按钮 + localStorage 记忆） ----------
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function resolvedDark() {
+    var t = root.getAttribute('data-theme');
+    if (t) return t === 'dark';
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function syncIcon() { if (btn) btn.textContent = resolvedDark() ? '☀' : '☾'; }
+  syncIcon();
+  if (btn) btn.addEventListener('click', function () {
+    var next = resolvedDark() ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('tw-theme', next); } catch (e) {}
+    syncIcon();
+  });
+
+  // ---------- 新鲜度：绝对时间 → 相对时间 ----------
+  var ts = root.getAttribute('data-updated');
+  var el = document.getElementById('updated');
+  if (ts && el) {
+    var t = new Date(ts);
+    if (!isNaN(t)) {
+      var diff = (Date.now() - t.getTime()) / 1000;
+      var rel;
+      if (diff < 45)         rel = '刚刚更新';
+      else if (diff < 3600)  rel = Math.round(diff / 60) + ' 分钟前更新';
+      else if (diff < 86400) rel = Math.round(diff / 3600) + ' 小时前更新';
+      else                   rel = Math.round(diff / 86400) + ' 天前更新';
+      el.textContent = rel;
+      el.title = t.toLocaleString();
+    }
+  }
+
+  // ---------- 聚焦自动刷新 ----------
+  var loadedAt = Date.now();
+  var refresh = function () {
+    if (Date.now() - loadedAt < 5000) return;
+    location.reload();
+  };
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refresh();
+  });
+
+  // ---------- 计数器（完成标准 / 待确认 / 信源 / 决策） ----------
+  function setText(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+  var cri = document.querySelectorAll('.criteria li');
+  var criDone = [].slice.call(cri).filter(function (li) { return li.classList.contains('done'); });
+  if (cri.length) setText('criteria-count', criDone.length + '/' + cri.length);
+
+  // ---------- 完成标准：已完成条目自动折叠 ----------
+  // 挂在 .criteria-done 里收起，未完成条目保持原位（唯一待办不被 20 个勾选项淹没）
+  var criList = document.querySelector('.criteria');
+  if (criList && criDone.length >= 4 && criDone.length < cri.length) {
+    var doneWrap = document.createElement('details');
+    doneWrap.className = 'criteria-done';
+    var doneSum = document.createElement('summary');
+    doneSum.textContent = '已达成 ' + criDone.length + ' 项';
+    doneWrap.appendChild(doneSum);
+    criDone.forEach(function (li) { doneWrap.appendChild(li); });
+    criList.parentNode.appendChild(doneWrap);
+  }
+
+  // ---------- 进度条：按完成标准勾选比例自动计算（data-manual 可覆盖） ----------
+  var bar = document.querySelector('.progress i');
+  if (bar && cri.length && !bar.hasAttribute('data-manual')) {
+    bar.style.width = Math.round(criDone.length / cri.length * 100) + '%';
+  }
+  var qs = document.querySelectorAll('.q-item');
+  var qBadge = document.getElementById('q-count');
+  if (qBadge) {
+    if (qs.length === 0) { qBadge.style.display = 'none'; }
+    else qBadge.textContent = qs.length;
+  }
+  setText('src-count', '(' + document.querySelectorAll('.src-row').length + ')');
+  setText('dec-count', '(' + document.querySelectorAll('.dec-row').length + ')');
+
+  // ---------- 房间事件计数：自动附加到 room-meta（勿手写） ----------
+  // room-meta 只写语义状态；脚本在前面自动插 "N 事件 · "
+  var roomEls = document.querySelectorAll('.room');
+  [].forEach.call(roomEls, function (room) {
+    var meta = room.querySelector('.room-meta');
+    var evs = room.querySelectorAll('.events .event').length;
+    if (meta && evs > 0 && !meta.hasAttribute('data-counted')) {
+      var cnt = document.createElement('span');
+      cnt.className = 'room-cnt';
+      cnt.textContent = evs + ' 事件 · ';
+      meta.insertBefore(cnt, meta.firstChild);
+      meta.setAttribute('data-counted', '1');
+    }
+  });
+
+  // ---------- 路线树：从房间自动生成（唯一事实源 = 房间 section） ----------
+  var nav = document.getElementById('tree');
+  if (nav) {
+    var rooms = [].slice.call(document.querySelectorAll('.room'));
+    var chrono = rooms.slice().reverse();          // 主栏新在上 → 时间正序
+    var kids = {};
+    var tops = [];
+    chrono.forEach(function (r) {
+      var p = r.getAttribute('data-parent');
+      if (p && document.getElementById(p)) { (kids[p] = kids[p] || []).push(r); }
+      else tops.push(r);
+    });
+    function addNode(box, room) {
+      var a = document.createElement('a');
+      a.className = 'tree-node ' + (room.getAttribute('data-state') || 'done');
+      a.href = '#' + room.id;
+      var dot = document.createElement('span'); dot.className = 'tn-dot';
+      a.appendChild(dot);
+      var nm = document.createElement('span'); nm.className = 'tn-name';
+      nm.textContent = room.getAttribute('data-name') || room.id;
+      a.appendChild(nm);
+      if (room.getAttribute('data-parent')) {
+        var tag = document.createElement('span'); tag.className = 'tree-branch-tag';
+        tag.textContent = '支线';
+        a.appendChild(tag);
+      }
+      var tm = room.getAttribute('data-time');
+      if (tm) {
+        var t2 = document.createElement('span'); t2.className = 'tn-time';
+        t2.textContent = tm;
+        a.appendChild(t2);
+      }
+      box.appendChild(a);
+      var children = kids[room.id];
+      if (children && children.length) {
+        var wrap = document.createElement('div'); wrap.className = 'tree-children';
+        children.forEach(function (c) { addNode(wrap, c); });
+        box.appendChild(wrap);
+      }
+    }
+    nav.textContent = '';
+    tops.forEach(function (r) { addNode(nav, r); });
+  }
+
+  // ---------- 活性标记：当前房间最新一条事件高亮渐隐 ----------
+  var first = document.querySelector('.room[data-state="current"] .events .event');
+  if (first) first.classList.add('event-latest');
+})();
+</script>
+
+</body>
+</html>
