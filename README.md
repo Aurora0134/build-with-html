@@ -18,11 +18,11 @@
 
 <br>
 
-`task-window.html` 的侧栏回答三个问题：**最初要做什么 / 现在在哪 / 接下来是什么**。主栏台账把发生过什么、信息从哪来、为什么这么决定，全部留在磁盘上。
+`task-window.html` 的侧栏回答三个问题：**最初要做什么 / 现在在哪 / 接下来是什么**。主栏顶部是交接备忘——当前执行方案的本体与踩坑禁区，平时折叠不打扰；台账把发生过什么、信息从哪来、为什么这么决定，全部留在磁盘上。
 
-它有两类读者，而且**不是让一类读者凑合看另一类的东西**：侧栏给人，回到屏幕前扫一眼就接得上；台账给 agent 和事后回溯，靠注释锚点做增量编辑。
+它有两类读者，而且**不是让一类读者凑合看另一类的东西**：侧栏给人，回到屏幕前扫一眼就接得上；交接备忘与台账给 agent——前者是跨会话接手时先读的活状态板，后者是回溯档案，都靠注释锚点做增量编辑。
 
-一个 947 行的 HTML 模板 + 187 行的契约文档。**不加载任何外部资源**，断网双击就能开。
+一个 1048 行的 HTML 模板 + 196 行的契约文档。**不加载任何外部资源**，断网双击就能开。
 
 <br>
 
@@ -46,29 +46,29 @@
 
 ```
 ┌──────────────────────────────┬────────────────────────────────────────┐
-│ 任务视窗 · BUILD WITH HTML   │ 台账 · 正在发生与发生过什么（新在上）  │
-│ 给 syncup CLI 增加配置导出   │                                        │
-│      阶段 3/5 · 实现         │  ▼ 实现导出模块     2 事件 · 正在做…   │
-│ ▓▓▓▓▓▓▓▓░░░░░░  67%          │      14:32 实现  导出模块 v1 完成…     │
-├──────────────────────────────┤      14:05 决策  导出格式定为 YAML…    │
-│ 北极星 · 最初要做什么        │  ▸ CLI 兼容性支线  2 事件 · 完成 · 支线│
-│ "给 syncup 加一个把当前配置  │  ▸ 导出方案设计    1 事件 · 完成       │
-│  导出成文件的功能，我要能在  │  ▸ 配置存储调研    2 事件 · 完成       │
-│  换机器时直接带走。"         │  ▸ 启动与规划      1 事件 · 完成       │
-│ — 任务目标，08-19 10:47      │                                        │
-│ ▸ 完成标准 4/6               │  每条事件默认只露一行摘要（e-sum），    │
-│ ▸ 背景与约束                 │  路径 / 命令 / 数字沉在展开层里         │
+│ 任务视窗 · BUILD WITH HTML   │ ▸ 交接备忘 · 方案本体与踩坑禁区        │
+│ 给 syncup CLI 增加配置导出   │   平时折叠 · 跨会话接手先读它          │
+│      阶段 3/5 · 实现         │                                        │
+│ ▓▓▓▓▓▓▓▓░░░░░░  67%          │ 台账 · 正在发生与发生过什么（新在上）  │
+├──────────────────────────────┤                                        │
+│ 北极星 · 最初要做什么        │  ▼ 实现导出模块     2 事件 · 正在做…   │
+│ "给 syncup 加一个把当前配置  │      14:32 实现  导出模块 v1 完成…     │
+│  导出成文件的功能，我要能在  │      14:05 决策  导出格式定为 YAML…    │
+│  换机器时直接带走。"         │  ▸ CLI 兼容性支线  2 事件 · 完成 · 支线│
+│ — 任务目标，08-19 10:47      │  ▸ 导出方案设计    1 事件 · 完成       │
+│ ▸ 完成标准 4/6               │  ▸ 配置存储调研    2 事件 · 完成       │
+│ ▸ 背景与约束                 │  ▸ 启动与规划      1 事件 · 完成       │
 │ 路线 · 从哪走到哪            │                                        │
-│  ● 启动与规划       10:47    │  ▸ 信源索引 (6)    ▸ 决策记录 (3)      │
-│  ● 配置存储调研     10:58    │                                        │
-│  ● 导出方案设计     11:35    │  侧栏另有：待确认 1 · 下一步 3 步       │
-│    └ CLI 兼容性支线   [支线] │                                        │
+│  ● 启动与规划       10:47    │  每条事件默认只露一行摘要（e-sum），    │
+│  ● 配置存储调研     10:58    │  路径 / 命令 / 数字沉在展开层里         │
+│  ● 导出方案设计     11:35    │                                        │
+│    └ CLI 兼容性支线   [支线] │  ▸ 信源索引 (6)    ▸ 决策记录 (3)      │
 │  ◉ 实现导出模块     14:05    │                                        │
-│  ○ round-trip 集成测试       │                                        │
+│  ○ round-trip 集成测试       │  侧栏另有：待确认 1 · 下一步 3 步       │
 └──────────────────────────────┴────────────────────────────────────────┘
 ```
 
-文件：**[examples/task-window.html](examples/task-window.html)**（39 KB · 单文件 · 亮暗双主题 · 零外部资源加载）。页面顶部标了「演示数据」——里面的任务、命令与文件路径都是虚构的 syncup CLI，只用于展示版面与信息分层。
+文件：**[examples/task-window.html](examples/task-window.html)**（43 KB · 单文件 · 亮暗双主题 · 零外部资源加载）。页面顶部标了「演示数据」——里面的任务、命令与文件路径都是虚构的 syncup CLI，只用于展示版面与信息分层。
 
 打开后值得注意的三件事：
 
@@ -134,7 +134,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 
 八个触发词：`build-with-html` · `任务视窗` · `任务窗口` · `进度页` · `进展页` · `开个视窗` · `用html记录任务` · `html进展页`。
 
-装完自检一眼：`<工作区根目录>/task-window.html` 里应该只有当前任务的内容，10 个 `@section:` 锚点齐全，模板顶部那份创建清单注释应该已经被删掉。**残留示例内容 = 页面在替你撒谎**，这是 `SKILL.md` 的第一条红线。
+装完自检一眼：`<工作区根目录>/task-window.html` 里应该只有当前任务的内容，13 个 `@section:` 锚点齐全，模板顶部那份创建清单注释应该已经被删掉。**残留示例内容 = 页面在替你撒谎**，这是 `SKILL.md` 的第一条红线。
 
 ---
 
@@ -142,11 +142,11 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 
 | 场景 | 交付 | 更新成本 |
 |---|---|---|
-| 长任务开场 | 固定路径的 `task-window.html`，侧栏四块 + 启动事件先立起来 | `cp` 模板 + 6 步机械替换 |
+| 长任务开场 | 固定路径的 `task-window.html`，侧栏四块 + 启动事件先立起来 | `cp` 模板 + 7 步机械替换 |
 | 阶段收口 | 旧房间关闭、新房间置顶，路线树自动重画 | 锚点处一次 Edit |
 | 需求中途变更 | 从分岔点引出一条**支线房间**，原话存在那儿，北极星不被改写 | 1 个 `data-parent` |
 | 你回到屏幕前 | 只读侧栏四块：目标 / 路线 / 要不要你介入 / 下一步 | 不用滚聊天记录 |
-| 新会话接手 | 按固定路径读一个文件恢复全部状态 | 读文件，而不是重新解释上下文 |
+| 新会话接手 | 按固定路径读一个文件恢复全部状态：北极星 → 下一步 → 交接备忘 | 读文件，而不是重新解释上下文 |
 | 任务结束 | 徽章转「已完成」、进度 100%、收尾事件写明交付在哪 | 终版仪式，之后不再更新 |
 | 事后复盘 | 信源索引 + 决策记录：谁在什么时候依据什么定的方向 | 页面即档案，可 diff 可提交 |
 
@@ -161,7 +161,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 | | Markdown 台账 | agent 的 todo 列表 | 网页 dashboard | **任务视窗** |
 |---|---|---|---|---|
 | 人类扫读 | 细节墙，目标和日志混排 | 只有待办，没有「为什么」 | 得先看懂一整套 UI | 侧栏四块 + 折叠细节 |
-| agent 增量改 | 靠字符串猜位置，改一次坏一次 | runtime 私有工具 | 要 API | 10 个 `@section:` 注释锚点 |
+| agent 增量改 | 靠字符串猜位置，改一次坏一次 | runtime 私有工具 | 要 API | 13 个 `@section:` 注释锚点 |
 | 数字一致性 | 手写计数必漂移 | — | 后端算 | 页面脚本派生，**禁止手写** |
 | 需求分岔 | 时间线写成一坨 | 不支持 | 自建 | `data-parent` 自动挂支线 |
 | 依赖 | 无 | 绑 runtime | server + 网络 + 账号 | 无。单文件 `file://` |
@@ -179,7 +179,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 
 创建和读取分别授权，判据一句话：**用户 prompt 没引用任务视窗，视窗对你就不存在。**
 
-任务很长、多阶段、多文件、多信源，甚至 agent 自己觉得「记一下更好」——都不构成授权。`SKILL.md` 187 行里有一整节在管这道门槛，因为它要对抗的是 agent 最自然的冲动：自作主张。而一个会自己冒出来的机制，最后一定被关掉。
+任务很长、多阶段、多文件、多信源，甚至 agent 自己觉得「记一下更好」——都不构成授权。`SKILL.md` 196 行里有一整节在管这道门槛，因为它要对抗的是 agent 最自然的冲动：自作主张。而一个会自己冒出来的机制，最后一定被关掉。
 
 ### 2 · 更新是锚点处的 Edit，不是重写
 
@@ -190,7 +190,7 @@ Edit task-window.html
                <li class="event">…（e-sum + e-detail 完整事件）…</li>
 ```
 
-结构契约是 **7 个区块 / 10 个 `@section:` 锚点**，创建时就必须齐全。缺锚点的文件无法增量更新——这正是「绝不允许重写整个文件」那条纪律的技术前提。
+结构契约是 **8 个区块 / 13 个 `@section:` 锚点**，创建时就必须齐全。缺锚点的文件无法增量更新——这正是「绝不允许重写整个文件」那条纪律的技术前提。
 
 ### 3 · 凡是能派生的数字，一律不手写
 
@@ -267,18 +267,18 @@ grep -cE "<link|<script src|@import|@font-face" assets/template.html examples/ta
 
 ```
 build-with-html/
-├── SKILL.md                      # 187 行 / 17.5 KB — 给 agent 读的完整契约
+├── SKILL.md                      # 196 行 / 21.0 KB — 给 agent 读的完整契约
 ├── README.md                     # 本文件
 ├── assets/
-│   └── template.html             # 947 行 / 39.4 KB — 结构契约 + 一套参考审美 + 6 步创建清单
+│   └── template.html             # 1048 行 / 43.7 KB — 结构契约 + 一套参考审美 + 7 步创建清单
 ├── references/
-│   └── aesthetics.md             # 82 行 / 5.9 KB — 审美质量底线（4 种基因 + 禁止事项 + 借鉴来源）
+│   └── aesthetics.md             # 82 行 / 5.8 KB — 审美质量底线（4 种基因 + 禁止事项 + 借鉴来源）
 ├── examples/
-│   └── task-window.html          # 39 KB — 填好的演示视窗（任务与路径均为虚构）
+│   └── task-window.html          # 43 KB — 填好的演示视窗（任务与路径均为虚构）
 └── LICENSE                       # MIT
 ```
 
-`SKILL.md` 三段式：**何时搭载**（opt-in 两道门槛）· **怎么记**（结构契约 + 更新协议 + 防遗忘三锚）· **记成什么样**（质量红线 + 审美底线 + v1 → v2 → v2.1 迁移路径）。
+`SKILL.md` 三段式：**何时搭载**（opt-in 两道门槛）· **怎么记**（结构契约 + 更新协议 + 防遗忘三锚）· **记成什么样**（质量红线 + 审美底线 + v1 → v2 → v2.2 迁移路径）。
 
 ---
 
@@ -290,7 +290,7 @@ build-with-html/
 
 回到需求本身，要的是一个**同时能被人类直接读懂、又能被 agent 廉价增量维护**的状态载体。单文件 HTML 恰好两条都满足：浏览器负责渲染，注释锚点负责定位，脚本负责派生数字。
 
-结构因此迭代了三版，迁移路径都留在 `SKILL.md` 里：v1 线性时间线 → v2 侧栏（给人）与台账（给 agent）分层 → v2.1 把一切可派生的数字交给脚本。路径留着而不是删掉，是因为这套纪律一旦不写下来，下次就会被遗忘——这个 skill 要对抗的失忆，首先是对它自己的。
+结构因此迭代了四版，迁移路径都留在 `SKILL.md` 里：v1 线性时间线 → v2 侧栏（给人）与台账（给 agent）分层 → v2.1 把一切可派生的数字交给脚本 → v2.2 给执行方案本体与踩坑禁区一个家（交接备忘）。路径留着而不是删掉，是因为这套纪律一旦不写下来，下次就会被遗忘——这个 skill 要对抗的失忆，首先是对它自己的。
 
 opt-in 那道门槛是同一逻辑的产物：中途弹出的进度面板不是帮助，是打扰。
 
@@ -342,11 +342,11 @@ MIT — 随便用，随便改，随便造。个人和商用都免费，无需事
 
 **build-with-html** is an agent skill that externalizes a long task's state into one persistent HTML file — `task-window.html` at your workspace root.
 
-The design bet: **one file, two readers, and neither one compromises.** The sidebar is for humans who step away and come back — north star, route tree, open questions, next step. The ledger below is for agents and retrospection — room-based event log, source index, decision record. Each event carries a ≤40-character human summary, with technical detail collapsed underneath.
+The design bet: **one file, two readers, and neither one compromises.** The sidebar is for humans who step away and come back — north star, route tree, open questions, next step. The ledger below is for agents and retrospection — topped by a collapsible handoff block that holds the active plan in full plus pitfalls and dead ends (the first thing a new session reads), then the room-based event log, source index, and decision record. Each event carries a ≤40-character human summary, with technical detail collapsed underneath.
 
 Why it holds up over days where Markdown logs and todo lists don't:
 
-- **10 `@section:` anchors** make every update an incremental Edit instead of a rewrite
+- **13 `@section:` anchors** make every update an incremental Edit instead of a rewrite
 - **9 scripted mechanisms** — progress bar, event counts, route tree and relative time are derived, so nothing drifts
 - **Strictly opt-in** — it never creates or reads the window unless you name it; creation and reads are two separate gates
 - **North-star purity** — direction changes append to the goal; execution feedback goes into a branch room, so the original objective never gets buried

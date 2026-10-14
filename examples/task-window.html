@@ -346,6 +346,71 @@
   .e-tag-shift  { background: var(--warn-soft); color: var(--warn); }
   .e-tag-block  { background: var(--danger-soft); color: var(--danger); }
 
+  /* ---------- 主栏·交接备忘（Handoff & Working Notes，默认折叠） ---------- */
+  .handoff {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .handoff > summary {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 18px; cursor: pointer;
+  }
+  .handoff > summary::after {
+    content: "▸"; color: var(--text-3); font-size: 11px;
+    margin-left: 10px; flex: none;
+    transition: transform 160ms var(--ease-out);
+  }
+  .handoff[open] > summary::after { transform: rotate(90deg); }
+  .handoff-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+    background: var(--accent-soft); color: var(--accent);
+    border-radius: 5px; padding: 1px 7px; flex: none;
+  }
+  .handoff-title { font-weight: 600; font-size: 14px; color: var(--text); flex: none; }
+  .handoff-meta {
+    margin-left: auto; font-size: 12px; color: var(--text-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .handoff-body {
+    padding: 4px 18px 16px;
+    border-top: 1px dashed var(--border);
+    display: grid; gap: 16px;
+  }
+  .handoff-sec h3 {
+    font-size: 11px; letter-spacing: 0.1em; color: var(--text-3);
+    font-weight: 600; margin: 10px 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .handoff-sec p { margin: 0 0 8px; font-size: 13px; color: var(--text-2); line-height: 1.65; }
+  .handoff-sec p:last-child { margin-bottom: 0; }
+  .handoff-sec ol, .handoff-sec ul {
+    margin: 0; padding-left: 20px;
+    font-size: 13px; color: var(--text-2); line-height: 1.65;
+    display: grid; gap: 6px;
+  }
+  .handoff-sec pre {
+    margin: 8px 0 0; padding: 10px 12px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-2);
+    line-height: 1.55; overflow-x: auto;
+  }
+  .handoff-sec pre code { background: none; padding: 0; font-size: inherit; }
+  .handoff-warn {
+    padding: 8px 12px;
+    background: var(--warn-soft);
+    border-left: 2.5px solid var(--warn);
+    border-radius: 6px;
+    font-size: 12.5px; color: var(--text-2); line-height: 1.6;
+  }
+
   /* ---------- 主栏·房间 ---------- */
   .main-title {
     font-size: 11px; letter-spacing: 0.12em; color: var(--text-3);
@@ -570,8 +635,40 @@
 
   </aside>
 
-  <!-- ================= 主栏：台账 ================= -->
+  <!-- ================= 主栏：交接备忘 + 台账 ================= -->
   <main>
+
+    <!-- 交接备忘：平时对人类折叠，跨会话时承载当前执行方案本体与工作态 Handoff（覆盖迭代，非时间线） -->
+    <details class="handoff" id="handoff">
+      <summary>
+        <span class="handoff-tag">HANDOFF</span>
+        <span class="handoff-title">交接备忘 · Agent 工作笔记</span>
+        <!-- @section:handoff-meta -->
+        <span class="handoff-meta">含：配置导出 3 步实施方案本体 / 2 条踩坑禁区</span>
+      </summary>
+      <div class="handoff-body">
+        <section class="handoff-sec">
+          <h3>当前执行方案 · ACTIVE PLAN（对应侧栏「下一步」的完整本体）</h3>
+          <!-- @section:handoff-plan -->
+          <ol>
+            <li><strong>YAML 变体与注释头</strong>：给 <code>syncup config export</code> 新增 <code>--format yaml|json</code>（默认 yaml）；数据复用 <code>src/config/store.ts</code> 的合并视图拿到 12 个合并后字段，头部写入生成时间与机器名注释。</li>
+            <li><strong>Round-trip 集成测试</strong>：构造含环境变量覆盖的夹具，执行 导出 → 清空 → 导入，逐字段断言值与类型一致（重点覆盖 <code>timeout</code> 默认值 60）。</li>
+            <li><strong>文档收尾</strong>：README「迁移与备份」一节补充单机导出与跨机器导入的命令示例。</li>
+          </ol>
+        </section>
+        <section class="handoff-sec">
+          <h3>交接上下文与禁区 · CONTEXT &amp; PITFALLS（跨会话必读）</h3>
+          <!-- @section:handoff-notes -->
+          <div class="handoff-warn">
+            <ul>
+              <li><strong>禁区（已证伪）</strong>：严禁绕过 store 直接读 <code>~/.syncup/config.json</code> 做导出——会漏掉项目级配置与环境变量覆盖链，必须走 <code>src/config/store.ts</code> 的合并视图。</li>
+              <li><strong>踩坑备忘</strong>：<code>src/config/schema.ts</code> 中 <code>timeout</code> 注释原写 30 但实际默认 60，已修正注释，写测试断言时以 60 为准。</li>
+              <li><strong>现场状态</strong>：JSON 导出已在本地跑通，凭据字段暂按脱敏占位 <code>"***"</code> 实现（待确认是否需要明文导出开关）。</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </details>
 
     <p class="main-title">台账 · 正在发生与发生过什么（新在上，点开看细节） · ⚠ 本页为演示数据（虚构的 syncup CLI 任务），不是真实任务记录</p>
 

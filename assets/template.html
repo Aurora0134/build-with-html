@@ -1,22 +1,26 @@
 <!DOCTYPE html>
 <!--
-  build-with-html · 任务视窗模板 v2.1（侧栏 + 房间制）
+  build-with-html · 任务视窗模板 v2.2（侧栏 + 交接备忘 + 房间制）
   定位：本模板 = 结构契约 + 一套参考审美。审美层可保留/微调/整体重设计（见 references/aesthetics.md 底线），
-  勿无脑照搬。结构契约不可动：侧栏四块（北极星/路线树/待确认/下一步）+ 主栏台账（房间/信源/决策）、
+  勿无脑照搬。结构契约不可动：侧栏四块（北极星/路线树/待确认/下一步）+ 主栏（交接备忘/房间/信源/决策）、
   锚点注释、单文件零依赖、聚焦自动刷新、事件分层（e-sum 人类摘要 / e-detail agent 细节）。
 
   创建清单（复制为 <工作区根目录>/task-window.html 后立即执行，机械替换，两三分钟完成）：
   1. 页头：任务名、状态徽章、进度条（脚本按完成标准自动算，初建留 0%）、<html data-updated="ISO8601">
   2. 侧栏·北极星：用户目标原话（引号+时间）；背景与约束、完成标准初稿
-  3. 主栏·房间：删掉全部示例房间，只留一个当前房间（data-state="current" open，data-time="MM-DD HH:mm"，
+  3. 主栏·交接备忘：平时折叠，承载跨会话 Handoff 与当前执行方案本体。初建尚无具体方案时，
+     handoff-meta 写"初始建窗，待调研后写入方案"，handoff-plan 与 handoff-notes 换 <p class="empty">暂无</p>
+  4. 主栏·房间：删掉全部示例房间，只留一个当前房间（data-state="current" open，data-time="MM-DD HH:mm"，
      room-meta 写语义状态"正在做：…"，事件计数脚本自动附加），内含一条启动事件：
      <li class="event"><div class="e-line"><span class="e-time">MM-DD HH:mm</span><span class="e-tag e-tag-start">启动</span><span class="e-sum">任务视窗创建；初始计划 N 阶段：…</span></div></li>
-  4. 树 ghost（<!-- @section:tree-ghost --> 后）：换成初始计划的下一站节点
-  5. 清空台账：信源 tbody 换 <tr><td colspan="4" class="empty-row">暂无</td></tr>；
+  5. 树 ghost（<!-- @section:tree-ghost --> 后）：换成初始计划的下一站节点
+  6. 清空台账：信源 tbody 换 <tr><td colspan="4" class="empty-row">暂无</td></tr>；
      决策 tbody 换 <tr><td colspan="3" class="empty-row">暂无</td></tr>；
      待确认换 <p class="empty">暂无，不需要你介入</p>；下一步留初始 3–5 步（第一条 class="current"）
-  6. 删除本注释，告知用户文件路径
+  7. 删除本注释，告知用户文件路径
 
+  方案落盘铁律：凡讨论产出或更新了执行方案，方案本体必须写入 @section:handoff-plan，
+  禁止只在侧栏 @section:next 留步骤标题而把方案全文丢在聊天流里。交接备忘是覆盖迭代的活状态板，非流水账。
   事件分层铁律：e-sum = 一行人类摘要（≤40 字，说清发生了什么，不用行话堆砌）；
   e-detail = 面向 agent 的完整细节（路径/数字/技术链路）。人类只读 sum 就能跟住任务全程。
   北极星纯度：仅方向级转向（新增/砍掉交付物、改方向）才追加 goal.shift；
@@ -371,6 +375,71 @@
   .e-tag-shift  { background: var(--warn-soft); color: var(--warn); }
   .e-tag-block  { background: var(--danger-soft); color: var(--danger); }
 
+  /* ---------- 主栏·交接备忘（Handoff & Working Notes，默认折叠） ---------- */
+  .handoff {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .handoff > summary {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 18px; cursor: pointer;
+  }
+  .handoff > summary::after {
+    content: "▸"; color: var(--text-3); font-size: 11px;
+    margin-left: 10px; flex: none;
+    transition: transform 160ms var(--ease-out);
+  }
+  .handoff[open] > summary::after { transform: rotate(90deg); }
+  .handoff-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+    background: var(--accent-soft); color: var(--accent);
+    border-radius: 5px; padding: 1px 7px; flex: none;
+  }
+  .handoff-title { font-weight: 600; font-size: 14px; color: var(--text); flex: none; }
+  .handoff-meta {
+    margin-left: auto; font-size: 12px; color: var(--text-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .handoff-body {
+    padding: 4px 18px 16px;
+    border-top: 1px dashed var(--border);
+    display: grid; gap: 16px;
+  }
+  .handoff-sec h3 {
+    font-size: 11px; letter-spacing: 0.1em; color: var(--text-3);
+    font-weight: 600; margin: 10px 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .handoff-sec p { margin: 0 0 8px; font-size: 13px; color: var(--text-2); line-height: 1.65; }
+  .handoff-sec p:last-child { margin-bottom: 0; }
+  .handoff-sec ol, .handoff-sec ul {
+    margin: 0; padding-left: 20px;
+    font-size: 13px; color: var(--text-2); line-height: 1.65;
+    display: grid; gap: 6px;
+  }
+  .handoff-sec pre {
+    margin: 8px 0 0; padding: 10px 12px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-2);
+    line-height: 1.55; overflow-x: auto;
+  }
+  .handoff-sec pre code { background: none; padding: 0; font-size: inherit; }
+  .handoff-warn {
+    padding: 8px 12px;
+    background: var(--warn-soft);
+    border-left: 2.5px solid var(--warn);
+    border-radius: 6px;
+    font-size: 12.5px; color: var(--text-2); line-height: 1.6;
+  }
+
   /* ---------- 主栏·房间 ---------- */
   .main-title {
     font-size: 11px; letter-spacing: 0.12em; color: var(--text-3);
@@ -596,8 +665,40 @@
 
   </aside>
 
-  <!-- ================= 主栏：面向 agent 的台账（新房间在上，折叠为主） ================= -->
+  <!-- ================= 主栏：面向 agent 的工作状态与台账（折叠为主） ================= -->
   <main>
+
+    <!-- 交接备忘：平时对人类折叠，跨会话时承载当前执行方案本体与工作态 Handoff（覆盖迭代，非时间线） -->
+    <details class="handoff" id="handoff">
+      <summary>
+        <span class="handoff-tag">HANDOFF</span>
+        <span class="handoff-title">交接备忘 · Agent 工作笔记</span>
+        <!-- @section:handoff-meta -->
+        <span class="handoff-meta">含：配置导出 3 步实施方案本体 / 2 条踩坑禁区</span>
+      </summary>
+      <div class="handoff-body">
+        <section class="handoff-sec">
+          <h3>当前执行方案 · ACTIVE PLAN（对应侧栏「下一步」的完整本体）</h3>
+          <!-- @section:handoff-plan -->
+          <ol>
+            <li><strong>YAML 变体与注释头</strong>：给 <code>syncup config export</code> 新增 <code>--format yaml|json</code>（默认 yaml）；数据复用 <code>src/config/store.ts</code> 的合并视图拿到 12 个合并后字段，头部写入生成时间与机器名注释。</li>
+            <li><strong>Round-trip 集成测试</strong>：构造含环境变量覆盖的夹具，执行 导出 → 清空 → 导入，逐字段断言值与类型一致（重点覆盖 <code>timeout</code> 默认值 60）。</li>
+            <li><strong>文档收尾</strong>：README「迁移与备份」一节补充单机导出与跨机器导入的命令示例。</li>
+          </ol>
+        </section>
+        <section class="handoff-sec">
+          <h3>交接上下文与禁区 · CONTEXT &amp; PITFALLS（跨会话必读）</h3>
+          <!-- @section:handoff-notes -->
+          <div class="handoff-warn">
+            <ul>
+              <li><strong>禁区（已证伪）</strong>：严禁绕过 store 直接读 <code>~/.syncup/config.json</code> 做导出——会漏掉项目级配置与环境变量覆盖链，必须走 <code>src/config/store.ts</code> 的合并视图。</li>
+              <li><strong>踩坑备忘</strong>：<code>src/config/schema.ts</code> 中 <code>timeout</code> 注释原写 30 但实际默认 60，已修正注释，写测试断言时以 60 为准。</li>
+              <li><strong>现场状态</strong>：JSON 导出已在本地跑通，凭据字段暂按脱敏占位 <code>"***"</code> 实现（待确认是否需要明文导出开关）。</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </details>
 
     <p class="main-title">台账 · 正在发生与发生过什么（新在上，点开看细节）</p>
 
