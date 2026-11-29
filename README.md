@@ -22,7 +22,7 @@
 
 它有两类读者，而且**不是让一类读者凑合看另一类的东西**：侧栏给人，回到屏幕前扫一眼就接得上；交接备忘与台账给 agent——前者是跨会话接手时先读的活状态板，后者是回溯档案，都靠注释锚点做增量编辑。
 
-一个 1048 行的 HTML 模板 + 196 行的契约文档。**不加载任何外部资源**，断网双击就能开。
+一个 1068 行的 HTML 模板 + 187 行的契约文档。**不加载任何外部资源**，断网双击就能开。
 
 <br>
 
@@ -134,7 +134,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 
 八个触发词：`build-with-html` · `任务视窗` · `任务窗口` · `进度页` · `进展页` · `开个视窗` · `用html记录任务` · `html进展页`。
 
-装完自检一眼：`<工作区根目录>/task-window.html` 里应该只有当前任务的内容，13 个 `@section:` 锚点齐全，模板顶部那份创建清单注释应该已经被删掉。**残留示例内容 = 页面在替你撒谎**，这是 `SKILL.md` 的第一条红线。
+装完自检一眼：`<工作区根目录>/task-window.html` 里应该只有当前任务的内容，14 个 `@section:` 锚点齐全，模板顶部那份创建清单注释应该已经被删掉。**残留示例内容 = 页面在替你撒谎**，这是 `SKILL.md` 的第一条红线。
 
 ---
 
@@ -161,7 +161,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 | | Markdown 台账 | agent 的 todo 列表 | 网页 dashboard | **任务视窗** |
 |---|---|---|---|---|
 | 人类扫读 | 细节墙，目标和日志混排 | 只有待办，没有「为什么」 | 得先看懂一整套 UI | 侧栏四块 + 折叠细节 |
-| agent 增量改 | 靠字符串猜位置，改一次坏一次 | runtime 私有工具 | 要 API | 13 个 `@section:` 注释锚点 |
+| agent 增量改 | 靠字符串猜位置，改一次坏一次 | runtime 私有工具 | 要 API | 14 个 `@section:` 注释锚点 |
 | 数字一致性 | 手写计数必漂移 | — | 后端算 | 页面脚本派生，**禁止手写** |
 | 需求分岔 | 时间线写成一坨 | 不支持 | 自建 | `data-parent` 自动挂支线 |
 | 依赖 | 无 | 绑 runtime | server + 网络 + 账号 | 无。单文件 `file://` |
@@ -179,7 +179,7 @@ git clone <本仓库的地址> <你的 agent 的 skills 目录>/build-with-html
 
 创建和读取分别授权，判据一句话：**用户 prompt 没引用任务视窗，视窗对你就不存在。**
 
-任务很长、多阶段、多文件、多信源，甚至 agent 自己觉得「记一下更好」——都不构成授权。`SKILL.md` 196 行里有一整节在管这道门槛，因为它要对抗的是 agent 最自然的冲动：自作主张。而一个会自己冒出来的机制，最后一定被关掉。
+任务很长、多阶段、多文件、多信源，甚至 agent 自己觉得「记一下更好」——都不构成授权。`SKILL.md` 187 行里有一整节在管这道门槛，因为它要对抗的是 agent 最自然的冲动：自作主张。而一个会自己冒出来的机制，最后一定被关掉。
 
 ### 2 · 更新是锚点处的 Edit，不是重写
 
@@ -190,7 +190,7 @@ Edit task-window.html
                <li class="event">…（e-sum + e-detail 完整事件）…</li>
 ```
 
-结构契约是 **8 个区块 / 13 个 `@section:` 锚点**，创建时就必须齐全。缺锚点的文件无法增量更新——这正是「绝不允许重写整个文件」那条纪律的技术前提。
+结构契约是 **8 个区块 / 14 个 `@section:` 锚点**，创建时就必须齐全。缺锚点的文件无法增量更新——这正是「绝不允许重写整个文件」那条纪律的技术前提。
 
 ### 3 · 凡是能派生的数字，一律不手写
 
@@ -267,10 +267,10 @@ grep -cE "<link|<script src|@import|@font-face" assets/template.html examples/ta
 
 ```
 build-with-html/
-├── SKILL.md                      # 196 行 / 21.0 KB — 给 agent 读的完整契约
+├── SKILL.md                      # 187 行 / 20.6 KB — 给 agent 读的完整契约
 ├── README.md                     # 本文件
 ├── assets/
-│   └── template.html             # 1048 行 / 43.7 KB — 结构契约 + 一套参考审美 + 7 步创建清单
+│   └── template.html             # 1068 行 / 46.4 KB — 结构契约 + 一套参考审美 + 7 步创建清单
 ├── references/
 │   └── aesthetics.md             # 82 行 / 5.8 KB — 审美质量底线（4 种基因 + 禁止事项 + 借鉴来源）
 ├── examples/
@@ -346,7 +346,7 @@ The design bet: **one file, two readers, and neither one compromises.** The side
 
 Why it holds up over days where Markdown logs and todo lists don't:
 
-- **13 `@section:` anchors** make every update an incremental Edit instead of a rewrite
+- **14 `@section:` anchors** make every update an incremental Edit instead of a rewrite
 - **9 scripted mechanisms** — progress bar, event counts, route tree and relative time are derived, so nothing drifts
 - **Strictly opt-in** — it never creates or reads the window unless you name it; creation and reads are two separate gates
 - **North-star purity** — direction changes append to the goal; execution feedback goes into a branch room, so the original objective never gets buried

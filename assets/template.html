@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <!--
-  build-with-html · 任务视窗模板 v2.2（侧栏 + 交接备忘 + 房间制）
+  build-with-html · 任务视窗模板（侧栏 + 交接备忘 + 房间制）
   定位：本模板 = 结构契约 + 一套参考审美。审美层可保留/微调/整体重设计（见 references/aesthetics.md 底线），
   勿无脑照搬。结构契约不可动：侧栏四块（北极星/路线树/待确认/下一步）+ 主栏（交接备忘/房间/信源/决策）、
   锚点注释、单文件零依赖、聚焦自动刷新、事件分层（e-sum 人类摘要 / e-detail agent 细节）。
 
   创建清单（复制为 <工作区根目录>/task-window.html 后立即执行，机械替换，两三分钟完成）：
-  1. 页头：任务名、状态徽章、进度条（脚本按完成标准自动算，初建留 0%）、<html data-updated="ISO8601">
+  1. 页头：任务名、状态徽章（≤12 字）、进度条（脚本按完成标准自动算，初建留 0%）、<html data-updated="ISO8601">
   2. 侧栏·北极星：用户目标原话（引号+时间）；背景与约束、完成标准初稿
-  3. 主栏·交接备忘：平时折叠，承载跨会话 Handoff 与当前执行方案本体。初建尚无具体方案时，
-     handoff-meta 写"初始建窗，待调研后写入方案"，handoff-plan 与 handoff-notes 换 <p class="empty">暂无</p>
+  3. 主栏·交接备忘：平时折叠，承载跨会话 Handoff 与【未完结】执行方案本体。初建尚无具体方案时，
+     handoff-meta 写"初始建窗，待调研后写入方案"，handoff-plan / handoff-notes / handoff-resume 换 <p class="empty">暂无</p>
   4. 主栏·房间：删掉全部示例房间，只留一个当前房间（data-state="current" open，data-time="MM-DD HH:mm"，
      room-meta 写语义状态"正在做：…"，事件计数脚本自动附加），内含一条启动事件：
      <li class="event"><div class="e-line"><span class="e-time">MM-DD HH:mm</span><span class="e-tag e-tag-start">启动</span><span class="e-sum">任务视窗创建；初始计划 N 阶段：…</span></div></li>
@@ -19,21 +19,24 @@
      待确认换 <p class="empty">暂无，不需要你介入</p>；下一步留初始 3–5 步（第一条 class="current"）
   7. 删除本注释，告知用户文件路径
 
-  方案落盘铁律：凡讨论产出或更新了执行方案，方案本体必须写入 @section:handoff-plan，
-  禁止只在侧栏 @section:next 留步骤标题而把方案全文丢在聊天流里。交接备忘是覆盖迭代的活状态板，非流水账。
-  事件分层铁律：e-sum = 一行人类摘要（≤40 字，说清发生了什么，不用行话堆砌）；
-  e-detail = 面向 agent 的完整细节（路径/数字/技术链路）。人类只读 sum 就能跟住任务全程。
-  北极星纯度：仅方向级转向（新增/砍掉交付物、改方向）才追加 goal.shift；
-  bug/观感等执行级反馈的原话住支线房间首事件 e-detail，不进北极星。
-  勿手写脚本已自动化的数字：进度条、房间事件计数、各区块计数、已完成完成标准折叠。
-  信息很少不是缺陷：诚实的空胜过虚构的满。保留示例内容运行任务 = 页面在撒谎。
+  【纯度铁律：交接备忘 ≠ 大型记账处】
+  - handoff-plan 只存【未完结】方案：阶段/子项一旦落地收口，整段从此删除（过程留在房间 e-detail），严禁留 ✅ / commit hash / 测试数。
+  - handoff-notes 只存【跨阶段恒定】约束与已证伪死胡同（上限 8 条），临时插曲禁入。
+  - handoff-resume 只存【当前现场】快照（限 3-4 行）：等谁/改哪/生效方式/回滚锚点，验收后即清。
+  - 方案落盘铁律：凡讨论产出或更新了执行方案，方案本体必须写入 @section:handoff-plan，禁止只在侧栏 @section:next 留步骤标题。
+  - 事件分层铁律：e-sum = 一行人类摘要（≤40 字，说清发生了什么，不用行话堆砌）；
+    e-detail = 面向 agent 的完整细节（路径/数字/技术链路/commit hash/测试数）。人类只读 sum 就能跟住任务全程。
+  - 北极星纯度：仅方向级转向（新增/砍掉交付物、改方向）才追加 goal.shift；bug/观感等执行级反馈的原话住支线房间首事件 e-detail，不进北极星。
+  - 房间单焦点：全页任何时刻只能有一个 data-state="current" 且 open 的房间。
+  - 勿手写脚本已自动化的数字：进度条、房间事件计数、各区块计数、已完成完成标准折叠。
+  - 信息很少不是缺陷：诚实的空胜过虚构的满。保留示例内容运行任务 = 页面在撒谎。
 -->
 <html lang="zh-CN" data-updated="2026-08-19T14:32:00+08:00">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>任务视窗 · 给 syncup CLI 增加配置导出</title>
+<title>任务视窗 · 为 relay daemon 增加配置导出</title>
 <script>
 // 主题引导：在读到样式前应用记忆的主题，避免闪烁（file:// 下 localStorage 可能抛错，静默降级）
 (function () {
@@ -578,7 +581,7 @@
   <div class="head-inner">
     <div>
       <p class="eyebrow">任务视窗 · BUILD WITH HTML</p>
-      <h1>给 syncup CLI 增加配置导出功能</h1>
+      <h1>为 relay daemon 增加配置导出功能</h1>
     </div>
     <div class="head-tools">
       <!-- @section:now-badge -->
@@ -598,7 +601,7 @@
     <!-- 01 北极星 -->
     <section class="side-block">
       <h2>北极星 · 最初要做什么</h2>
-      <blockquote class="goal">"给 syncup 加一个把当前配置导出成文件的功能，我要能在换机器时直接带走。"</blockquote>
+      <blockquote class="goal">"给 relay daemon 加一个把当前配置导出成文件的功能，我要能在换机器时直接带走。"</blockquote>
       <p class="origin">— 任务目标，08-19 10:47</p>
       <!-- @section:north-shift -->
       <details class="north-details">
@@ -607,8 +610,8 @@
           <ul class="criteria">
             <!-- @section:criteria -->
             <li class="done">调研：摸清配置的存储位置与字段清单</li>
-            <li class="done">设计：导出走 store 合并视图，不自己读文件</li>
-            <li>导出：<code>syncup config export -o &lt;file&gt;</code> 生成单一人类可读文件</li>
+            <li class="done">设计：导出走 RegistryStore API</li>
+            <li>导出：<code>relayctl export -o &lt;file&gt;</code> 生成单一人类可读文件</li>
             <li>校验：导出 → 清空 → 导入，round-trip 等价</li>
           </ul>
         </div>
@@ -617,11 +620,11 @@
         <summary><span class="chev">▸</span>背景与约束</summary>
         <div class="inner">
           <h4>背景</h4>
-          <p>syncup 的配置分散在用户级 config.json、项目级 config.json 与环境变量三处，手工迁移容易漏字段。</p>
+          <p>daemon 的配置分散在注册表与 appsettings.json 两处，手工迁移容易漏字段。</p>
           <h4>约束</h4>
           <div class="chips">
             <span class="chip">不改现有配置读取路径</span>
-            <span class="chip">跨平台（Node 20+）</span>
+            <span class="chip">Windows 优先</span>
             <span class="chip">导出文件人类可读</span>
           </div>
         </div>
@@ -668,34 +671,42 @@
   <!-- ================= 主栏：面向 agent 的工作状态与台账（折叠为主） ================= -->
   <main>
 
-    <!-- 交接备忘：平时对人类折叠，跨会话时承载当前执行方案本体与工作态 Handoff（覆盖迭代，非时间线） -->
+    <!-- 交接备忘：平时对人类折叠，承载【未完结方案 + 恒定禁区 + 当前现场】——覆盖迭代，非流水账；已完成汇报请去房间台账 -->
     <details class="handoff" id="handoff">
       <summary>
         <span class="handoff-tag">HANDOFF</span>
         <span class="handoff-title">交接备忘 · Agent 工作笔记</span>
         <!-- @section:handoff-meta -->
-        <span class="handoff-meta">含：配置导出 3 步实施方案本体 / 2 条踩坑禁区</span>
+        <span class="handoff-meta">含：导出剩余 3 步方案 / 2 条恒定禁区 / 现场待目检</span>
       </summary>
       <div class="handoff-body">
         <section class="handoff-sec">
-          <h3>当前执行方案 · ACTIVE PLAN（对应侧栏「下一步」的完整本体）</h3>
+          <h3>待执行蓝图 · REMAINING BLUEPRINT（仅未完结；✅ 与 commit hash 禁入，收口即删）</h3>
           <!-- @section:handoff-plan -->
           <ol>
-            <li><strong>YAML 变体与注释头</strong>：给 <code>syncup config export</code> 新增 <code>--format yaml|json</code>（默认 yaml）；数据复用 <code>src/config/store.ts</code> 的合并视图拿到 12 个合并后字段，头部写入生成时间与机器名注释。</li>
-            <li><strong>Round-trip 集成测试</strong>：构造含环境变量覆盖的夹具，执行 导出 → 清空 → 导入，逐字段断言值与类型一致（重点覆盖 <code>timeout</code> 默认值 60）。</li>
-            <li><strong>文档收尾</strong>：README「迁移与备份」一节补充单机导出与跨机器导入的命令示例。</li>
+            <li><strong>YAML 变体与注释头</strong>：在 <code>src/Relay/Cli/ExportCommand.cs</code> 中新增 <code>--format yaml|json</code>（默认 yaml）；复用 <code>RegistryStore.GetMergedSnapshot()</code> 拿到 12 个合并后字段，头部写入生成时间与 <code>Environment.MachineName</code> 注释。</li>
+            <li><strong>Round-trip 集成测试</strong>：在 <code>tests/Relay.Tests/ExportRoundTripTests.cs</code> 构造含环境变量覆盖的夹具，执行 <code>export → reset → import</code>，逐字段断言值与类型一致（重点覆盖 <code>cache_ttl</code> 默认值 600）。</li>
+            <li><strong>文档收尾</strong>：在 <code>README.md</code>「迁移与备份」一节补充单机导出与跨机器导入命令示例。</li>
           </ol>
         </section>
         <section class="handoff-sec">
-          <h3>交接上下文与禁区 · CONTEXT &amp; PITFALLS（跨会话必读）</h3>
+          <h3>架构不变量与死胡同 · INVARIANTS &amp; DEAD ENDS（跨会话必读，上限 8 条）</h3>
           <!-- @section:handoff-notes -->
           <div class="handoff-warn">
             <ul>
-              <li><strong>禁区（已证伪）</strong>：严禁绕过 store 直接读 <code>~/.syncup/config.json</code> 做导出——会漏掉项目级配置与环境变量覆盖链，必须走 <code>src/config/store.ts</code> 的合并视图。</li>
-              <li><strong>踩坑备忘</strong>：<code>src/config/schema.ts</code> 中 <code>timeout</code> 注释原写 30 但实际默认 60，已修正注释，写测试断言时以 60 为准。</li>
-              <li><strong>现场状态</strong>：JSON 导出已在本地跑通，凭据字段暂按脱敏占位 <code>"***"</code> 实现（待确认是否需要明文导出开关）。</li>
+              <li><strong>死胡同（已证伪，别再重试）</strong>：严禁直接读取 <code>HKCU\Software\Relay</code> 注册表项做导出——会漏掉 <code>appsettings.json</code> 与环境变量覆盖链，必须走 <code>RegistryStore</code> API。</li>
+              <li><strong>恒定约束</strong>：<code>RelayConfig.cs</code> 中 <code>cache_ttl</code> 原注释写 300 但实际代码默认值为 600，已修正注释，写测试断言时以 600 为准。</li>
             </ul>
           </div>
+        </section>
+        <section class="handoff-sec">
+          <h3>接棒指针 · RESUME POINTER（当前现场快照，限 3-4 行，验收后即清）</h3>
+          <!-- @section:handoff-resume -->
+          <ul>
+            <li><strong>等谁/卡在哪</strong>：等用户确认凭据字段是否需要明文导出开关（当前按脱敏占位 <code>"***"</code> 实现）。</li>
+            <li><strong>生效方式</strong>：panel-ui 三件套刷新浏览器即生效；panel.mjs 改动须重启 panel-host。</li>
+            <li><strong>回滚锚点</strong>：无未验收改动时此行清空。</li>
+          </ul>
         </section>
       </div>
     </details>
@@ -722,7 +733,7 @@
               <span class="e-sum">导出模块 v1 完成，JSON 格式通过编译与手工校验</span>
             </summary>
             <div class="e-detail">
-              <p>build 零警告零报错；手工校验用 <code>syncup config export -o test.json</code> 对照 12 个字段逐项核验，仅 <code>timeout</code> 的默认值序列化与 schema 注释不一致（注释写 30，实际默认 60），已在 schema 注释中修正。</p>
+              <p>编译零警告零错误；手工校验用 <code>relayctl export -o test.json</code> 对照 12 个字段逐项核验，仅 <code>cache_ttl</code> 的默认值序列化与模型注释不一致（模型注释写 300，实际默认 600），已在模型注释中修正。</p>
             </div>
           </details>
         </li>
@@ -757,7 +768,7 @@
               <span class="e-sum">现有 dump 命令只打印不落盘，序列化逻辑可复用</span>
             </summary>
             <div class="e-detail">
-              <p><code>syncup config dump</code> 的字段遍历与脱敏逻辑可以直接抽出复用，导出模块不必重写序列化。</p>
+              <p><code>relayctl config dump</code> 的字段遍历与脱敏逻辑可以直接抽出复用，导出模块不必重写序列化。</p>
             </div>
           </details>
         </li>
@@ -776,10 +787,10 @@
             <summary>
               <span class="e-time">08-19 11:35</span>
               <span class="e-tag">决策</span>
-              <span class="e-sum">导出走 store 合并视图 API，不自己读文件</span>
+              <span class="e-sum">导出走 RegistryStore API，不直读注册表</span>
             </summary>
             <div class="e-detail">
-              <p>自己读文件会绕过合并逻辑（环境变量覆盖链），round-trip 会错；走 API 则与运行时读到的配置完全一致。</p>
+              <p>直接读注册表会绕过合并逻辑（环境变量覆盖链），round-trip 会错；走 API 则与运行时读到的配置完全一致。</p>
             </div>
           </details>
         </li>
@@ -798,10 +809,10 @@
             <summary>
               <span class="e-time">08-19 11:20</span>
               <span class="e-tag">调研</span>
-              <span class="e-sum">配置分散在 3 处：用户级 json、项目级 json、环境变量</span>
+              <span class="e-sum">配置分散在 3 处：注册表、appsettings.json、环境变量</span>
             </summary>
             <div class="e-detail">
-              <p>三处分别是 <code>~/.syncup/config.json</code>、<code>./config.json</code>、环境变量覆盖。合并优先级见信源区 12-Factor 条目。</p>
+              <p>三处分别是 HKCU 注册表、<code>appsettings.json</code>、环境变量覆盖。合并优先级见信源区 MS Docs 条目。</p>
             </div>
           </details>
         </li>
@@ -838,25 +849,25 @@
               <!-- @section:sources -->
               <tr class="src-row">
                 <td><span class="src src-file">文件</span></td>
-                <td><code>src/config/store.ts</code></td>
-                <td>配置读写与合并封装；导出必须走它而非自己读文件，否则绕过合并逻辑</td>
+                <td><code>src/Relay/Config/RegistryStore.cs</code></td>
+                <td>HKCU 读写封装；导出必须走它而非直接读注册表，否则绕过合并逻辑</td>
                 <td class="num">11:20</td>
               </tr>
               <tr class="src-row">
                 <td><span class="src src-file">文件</span></td>
-                <td><code>src/config/schema.ts</code></td>
+                <td><code>src/Relay/Config/RelayConfig.cs</code></td>
                 <td>配置模型定义，12 个字段中 3 个有默认值</td>
                 <td class="num">11:05</td>
               </tr>
               <tr class="src-row">
                 <td><span class="src src-web">网页</span></td>
-                <td><a href="https://12factor.net/config">12-Factor · Config</a></td>
-                <td>环境变量优先级最高，round-trip 测试须覆盖整条覆盖链</td>
+                <td><a href="https://learn.microsoft.com/dotnet/core/extensions/configuration">MS Docs · .NET 配置优先级</a></td>
+                <td>环境变量 &gt; appsettings.json，round-trip 测试须覆盖覆盖链</td>
                 <td class="num">11:32</td>
               </tr>
               <tr class="src-row">
                 <td><span class="src src-cmd">命令</span></td>
-                <td><code>syncup config dump</code></td>
+                <td><code>relayctl config dump</code></td>
                 <td>现有命令只打印不落盘，可复用其序列化逻辑</td>
                 <td class="num">13:40</td>
               </tr>
@@ -883,8 +894,8 @@
               </tr>
               <tr class="dec-row">
                 <td class="num">08-19 11:35</td>
-                <td>导出走 store 合并视图 API</td>
-                <td>自己读文件会绕过合并逻辑，round-trip 会错</td>
+                <td>导出走 RegistryStore API</td>
+                <td>直接读注册表会绕过合并逻辑，round-trip 会错</td>
               </tr>
             </tbody>
           </table>
@@ -1038,9 +1049,18 @@
     tops.forEach(function (r) { addNode(nav, r); });
   }
 
-  // ---------- 活性标记：当前房间最新一条事件高亮渐隐 ----------
-  var first = document.querySelector('.room[data-state="current"] .events .event');
-  if (first) first.classList.add('event-latest');
+  // ---------- 活性标记：当前房间（唯一焦点）最新一条事件高亮渐隐 ----------
+  // 全页只允许一个 data-state="current"；若有多个，仅第一个（最新）保持高亮与呼吸灯
+  var currentRooms = document.querySelectorAll('.room[data-state="current"]');
+  var activeCurrent = currentRooms.length ? currentRooms[0] : null;
+  for (var ci = 1; ci < currentRooms.length; ci++) {
+    currentRooms[ci].setAttribute('data-state', 'done');
+    currentRooms[ci].removeAttribute('open');
+  }
+  if (activeCurrent) {
+    var first = activeCurrent.querySelector('.events .event');
+    if (first) first.classList.add('event-latest');
+  }
 })();
 </script>
 
